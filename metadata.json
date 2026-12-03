@@ -1,0 +1,6 @@
+{
+  "name": "Доверие — Связь с психологом",
+  "description": "Приватный канал связи курсантов со штатным психологом",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

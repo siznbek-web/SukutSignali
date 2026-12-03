@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Доверие — Связь с психологом</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .chat-bg {
+      background-color: #0e1621;
+      background-image: radial-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-100">
+  <div id="app" class="min-h-screen flex flex-col"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'doverie_messenger_v1';
+      const SESSION_KEY = 'doverie_tab_session_v1';
+      const LANG_KEY = 'doverie_lang_v1';
+      const CLOUD_KEY = 'doverie_supabase_cfg_v1';
+      const PSYCHOLOGIST_LOGIN = 'User_198723';
+      const PSYCHOLOGIST_PASS = 'PsiFi21098';
+
+      const I18N = {
+        ru: {
+          pageTitle: 'Доверие — Связь с психологом',
+          appName: 'Доверие',
+          appSubtitle: 'Приватный канал связи с психологом',
+          roleCadet: 'Курсант',
+          rolePsych: 'Психолог',
+          tabLogin: 'Войти',
+          tabRegister: 'Зарегистрироваться',
+          loginLabel: 'Логин',
+          loginPlaceholder: 'Введите ваш логин',
+          passLabel: 'Пароль',
+          passPlaceholder: 'Введите пароль',
+          cadetLoginBtn: 'Войти как курсант',
+          cadetPrivacyHint: 'Вы общаетесь напрямую с психологом. Другие курсанты не видят ваши сообщения, а вы не видите их переписку.',
+          fullNameLabel: 'ФИО или позывной',
+          fullNamePlaceholder: 'Например: Иванов И.С.',
+          unitLabel: 'Взвод / Группа',
+          unitPlaceholder: 'Например: 1 взвод',
+          regLoginPlaceholder: 'Придумайте логин',
+          passMinPlaceholder: 'Мин. 4 символа',
+          passRepeatLabel: 'Повтор пароля',
+          passRepeatPlaceholder: 'Повторите',
+          registerBtn: 'Зарегистрироваться',
+          psychOnlyNotice: 'Вход только для штатного психолога. Регистрация новых учётных записей психолога отключена.',
+          psychLoginLabel: 'Логин психолога',
+          psychLoginBtn: 'Войти в кабинет психолога',
+          psychTitle: 'Психолог службы',
+          soleRecipientBadge: 'Единственный адресат',
+          cadetHeaderSub: 'Приватный диалог • Конфиденциально',
+          logoutBtn: 'Выйти',
+          cadetIsolationBanner: 'Вы видите только свой диалог с психологом. Сообщения других курсантов полностью скрыты.',
+          channelOpenChip: 'Личный канал открыт • Диалог конфиденциален',
+          noMessagesTitle: 'Сообщений пока нет',
+          noMessagesSub: 'Напишите сообщение ниже — его увидит только психолог, и он сможет ответить вам здесь.',
+          urgentBadge: 'Срочно',
+          priorityLabel: 'Приоритет:',
+          priorityNormal: 'Обычное',
+          priorityUrgent: 'Срочно',
+          cadetMsgPlaceholder: 'Напишите сообщение психологу... (Enter — отправить, Shift+Enter — перенос строки)',
+          sendBtn: 'Отправить',
+          psychCabinetTitle: 'Кабинет психолога',
+          psychCabinetSub: 'Диалоги с курсантами • Логин:',
+          totalMsgsLabel: 'Сообщений:',
+          newMsgsLabel: 'Новых:',
+          refreshBtn: 'Обновить',
+          searchPlaceholder: 'Поиск по ФИО, взводу или тексту...',
+          filterAll: 'Все',
+          filterUnread: 'Новые',
+          filterUrgent: 'Срочные',
+          noThreadsMatch: 'Нет обращений по выбранному фильтру.',
+          selectCadetTitle: 'Выберите курсанта',
+          selectCadetSub: 'Слева отображаются все курсанты, отправившие сообщения. Каждый диалог строго изолирован.',
+          markReadBtn: 'Отметить прочитанным',
+          readStatus: 'Прочитано',
+          psychMsgPlaceholder: 'Ответить курсанту... (Enter — отправить, Shift+Enter — перенос строки)',
+          psychReplyLabel: 'Психолог',
+          notePlaceholder: 'Служебная заметка (курсант не видит)...',
+          noteSaveBtn: 'Заметка',
+          toastNoteSaved: 'Служебная заметка сохранена.',
+          cloudBtnTitle: 'Облачная БД (Supabase)',
+          cloudModalTitle: 'Подключение облачной базы (Supabase)',
+          cloudModalDesc: 'Укажите URL проекта и Anon Key из Supabase, чтобы сообщения синхронизировались между всеми устройствами в реальном времени.',
+          cloudUrlLabel: 'Supabase Project URL (https://...)',
+          cloudKeyLabel: 'Supabase Anon Key',
+          cloudSaveBtn: 'Подключить облако',
+          cloudDisconnectBtn: 'Отключить (локальный режим)',
+          cloudCancelBtn: 'Закрыть',
+          cloudStatusLocal: 'Локальный режим',
+          cloudStatusConnected: 'Облако подключено',
+          toastCloudSaved: 'Облачная база подключена.',
+          toastCloudDisconnected: 'Переключено в локальный режим.',
+          toastCloudError: 'Ошибка подключения к облачной базе. Проверьте URL и ключ.',
+          toastBadCadetCreds: 'Неверный логин или пароль курсанта.',
+          toastWelcome: 'Добро пожаловать, ',
+          toastFillAll: 'Заполните все поля.',
+          toastReservedLogin: 'Этот логин зарезервирован.',
+          toastShortPass: 'Пароль должен содержать минимум 4 символа.',
+          toastPassMismatch: 'Пароли не совпадают.',
+          toastLoginTaken: 'Курсант с таким логином уже зарегистрирован.',
+          toastRegSuccess: 'Регистрация выполнена! Канал с психологом открыт.',
+          toastBadPsychCreds: 'Неверный логин или пароль психолога.',
+          toastPsychSuccess: 'Вход в кабинет психолога выполнен.',
+          toastMsgSent: 'Сообщение отправлено.',
+          toastRefreshed: 'Список сообщений обновлён.',
+          locale: 'ru-RU'
+        },
+        uz: {
+          pageTitle: 'Ishonch — Psixolog bilan aloqa',
+          appName: 'Ishonch',
+          appSubtitle: 'Psixolog bilan maxfiy aloqa kanali',
+          roleCadet: 'Kursant',
+          rolePsych: 'Psixolog',
+          tabLogin: 'Kirish',
+          tabRegister: 'Ro‘yxatdan o‘tish',
+          loginLabel: 'Login',
+          loginPlaceholder: 'Loginingizni kiriting',
+          passLabel: 'Parol',
+          passPlaceholder: 'Parolni kiriting',
+          cadetLoginBtn: 'Kursant sifatida kirish',
+          cadetPrivacyHint: 'Siz bevosita psixolog bilan muloqot qilasiz. Boshqa kursantlar xabarlaringizni ko‘ra olmaydi.',
+          fullNameLabel: 'F.I.Sh. yoki chaqiruv nomi',
+          fullNamePlaceholder: 'Masalan: Karimov A.S.',
+          unitLabel: 'Vzvod / Guruh',
+          unitPlaceholder: 'Masalan: 1-vzvod',
+          regLoginPlaceholder: 'Login o‘ylab toping',
+          passMinPlaceholder: 'Kamida 4 ta belgi',
+          passRepeatLabel: 'Parolni tasdiqlang',
+          passRepeatPlaceholder: 'Qayta kiriting',
+          registerBtn: 'Ro‘yxatdan o‘tish',
+          psychOnlyNotice: 'Kirish faqat shtatdagi psixolog uchun. Psixolog sifatida ro‘yxatdan o‘tish o‘chirilgan.',
+          psychLoginLabel: 'Psixolog logini',
+          psychLoginBtn: 'Psixolog kabinetiga kirish',
+          psychTitle: 'Xizmat psixologi',
+          soleRecipientBadge: 'Yagona qabul qiluvchi',
+          cadetHeaderSub: 'Shaxsiy muloqot • Maxfiy',
+          logoutBtn: 'Chiqish',
+          cadetIsolationBanner: 'Siz faqat psixolog bilan bo‘lgan o‘z yozishmalaringizni ko‘rasiz. Boshqa kursantlarning xabarlari yopiq.',
+          channelOpenChip: 'Shaxsiy kanal ochiq • Muloqot maxfiy',
+          noMessagesTitle: 'Hozircha xabarlar yo‘q',
+          noMessagesSub: 'Quyida xabar yozing — uni faqat psixolog ko‘radi va shu yerda sizga javob bera oladi.',
+          urgentBadge: 'Shoshilinch',
+          priorityLabel: 'Muhimlik:',
+          priorityNormal: 'Oddiy',
+          priorityUrgent: 'Shoshilinch',
+          cadetMsgPlaceholder: 'Psixologga xabar yozing... (Enter — yuborish, Shift+Enter — yangi qator)',
+          sendBtn: 'Yuborish',
+          psychCabinetTitle: 'Psixolog kabineti',
+          psychCabinetSub: 'Kursantlar bilan muloqot • Login:',
+          totalMsgsLabel: 'Xabarlar:',
+          newMsgsLabel: 'Yangilar:',
+          refreshBtn: 'Yangilash',
+          searchPlaceholder: 'F.I.Sh., vzvod yoki matn bo‘yicha qidirish...',
+          filterAll: 'Barchasi',
+          filterUnread: 'Yangilar',
+          filterUrgent: 'Shoshilinch',
+          noThreadsMatch: 'Tanlangan filtr bo‘yicha murojaatlar yo‘q.',
+          selectCadetTitle: 'Kursantni tanlang',
+          selectCadetSub: 'Chap tomonda xabar yuborgan barcha kursantlar ro‘yxati ko‘rsatiladi. Har bir suhbat alohida himoyalangan.',
+          markReadBtn: 'O‘qilgan deb belgilash',
+          readStatus: 'O‘qilgan',
+          psychMsgPlaceholder: 'Kursantga javob yozing... (Enter — yuborish, Shift+Enter — yangi qator)',
+          psychReplyLabel: 'Psixolog',
+          notePlaceholder: 'Xizmat qaydi (kursant ko‘rmaydi)...',
+          noteSaveBtn: 'Saqlash',
+          toastNoteSaved: 'Xizmat qaydi saqlandi.',
+          cloudBtnTitle: 'Bulutli baza (Supabase)',
+          cloudModalTitle: 'Bulutli bazani ulash (Supabase)',
+          cloudModalDesc: 'Xabarlar barcha qurilmalar o‘rtasida real vaqtda sinxronlanishi uchun Supabase URL va Anon Key ni kiriting.',
+          cloudUrlLabel: 'Supabase Project URL (https://...)',
+          cloudKeyLabel: 'Supabase Anon Key',
+          cloudSaveBtn: 'Bulutni ulash',
+          cloudDisconnectBtn: 'Uzish (lokal rejim)',
+          cloudCancelBtn: 'Yopish',
+          cloudStatusLocal: 'Lokal rejim',
+          cloudStatusConnected: 'Bulut ulangan',
+          toastCloudSaved: 'Bulutli baza ulandi.',
+          toastCloudDisconnected: 'Lokal rejimga o‘tildi.',
+          toastCloudError: 'Bulutli bazaga ulanishda xatolik. URL va kalitni tekshiring.',
+          toastBadCadetCreds: 'Kursant logini yoki paroli noto‘g‘ri.',
+          toastWelcome: 'Xush kelibsiz, ',
+          toastFillAll: 'Barcha maydonlarni to‘ldiring.',
+          toastReservedLogin: 'Bu login band qilingan.',
+          toastShortPass: 'Parol kamida 4 ta belgidan iborat bo‘lishi kerak.',
+          toastPassMismatch: 'Parollar mos kelmadi.',
+          toastLoginTaken: 'Bunday loginli kursant allaqachon mavjud.',
+          toastRegSuccess: 'Ro‘yxatdan o‘tish muvaffaqiyatli! Psixolog bilan kanal ochildi.',
+          toastBadPsychCreds: 'Psixolog logini yoki paroli noto‘g‘ri.',
+          toastPsychSuccess: 'Psixolog kabinetiga kirildi.',
+          toastMsgSent: 'Xabar yuborildi.',
+          toastRefreshed: 'Xabarlar ro‘yxati yangilandi.',
+          locale: 'uz-UZ'
+        },
+        en: {
+          pageTitle: 'Doverie — Psychologist Messenger',
+          appName: 'Doverie',
+          appSubtitle: 'Private channel with the psychologist',
+          roleCadet: 'Cadet',
+          rolePsych: 'Psychologist',
+          tabLogin: 'Sign In',
+          tabRegister: 'Register',
+          loginLabel: 'Username',
+          loginPlaceholder: 'Enter your username',
+          passLabel: 'Password',
+          passPlaceholder: 'Enter password',
+          cadetLoginBtn: 'Sign In as Cadet',
+          cadetPrivacyHint: 'You chat directly with the psychologist. Other cadets cannot see your messages, and you cannot see theirs.',
+          fullNameLabel: 'Full Name or Callsign',
+          fullNamePlaceholder: 'e.g., Ivanov I.S.',
+          unitLabel: 'Platoon / Group',
+          unitPlaceholder: 'e.g., 1st Platoon',
+          regLoginPlaceholder: 'Choose a username',
+          passMinPlaceholder: 'Min. 4 chars',
+          passRepeatLabel: 'Confirm Password',
+          passRepeatPlaceholder: 'Repeat password',
+          registerBtn: 'Register',
+          psychOnlyNotice: 'Staff psychologist access only. Psychologist registration is disabled.',
+          psychLoginLabel: 'Psychologist Username',
+          psychLoginBtn: 'Sign In to Psychologist Desk',
+          psychTitle: 'Service Psychologist',
+          soleRecipientBadge: 'Sole Recipient',
+          cadetHeaderSub: 'Private dialogue • Confidential',
+          logoutBtn: 'Sign Out',
+          cadetIsolationBanner: 'You only see your own conversation with the psychologist. Other cadets’ messages are completely hidden.',
+          channelOpenChip: 'Private channel open • Confidential dialogue',
+          noMessagesTitle: 'No messages yet',
+          noMessagesSub: 'Write a message below — only the psychologist can see it and reply to you here.',
+          urgentBadge: 'Urgent',
+          priorityLabel: 'Priority:',
+          priorityNormal: 'Normal',
+          priorityUrgent: 'Urgent',
+          cadetMsgPlaceholder: 'Write a message to the psychologist... (Enter to send, Shift+Enter for new line)',
+          sendBtn: 'Send',
+          psychCabinetTitle: 'Psychologist Desk',
+          psychCabinetSub: 'Cadet conversations • Login:',
+          totalMsgsLabel: 'Messages:',
+          newMsgsLabel: 'Unread:',
+          refreshBtn: 'Refresh',
+          searchPlaceholder: 'Search by name, platoon, or text...',
+          filterAll: 'All',
+          filterUnread: 'Unread',
+          filterUrgent: 'Urgent',
+          noThreadsMatch: 'No conversations match the selected filter.',
+          selectCadetTitle: 'Select a cadet',
+          selectCadetSub: 'Cadets who sent messages appear on the left. Every conversation is strictly isolated.',
+          markReadBtn: 'Mark as read',
+          readStatus: 'Read',
+          psychMsgPlaceholder: 'Reply to the cadet... (Enter to send, Shift+Enter for new line)',
+          psychReplyLabel: 'Psychologist',
+          notePlaceholder: 'Private staff note (hidden from cadet)...',
+          noteSaveBtn: 'Save note',
+          toastNoteSaved: 'Staff note saved.',
+          cloudBtnTitle: 'Cloud DB (Supabase)',
+          cloudModalTitle: 'Connect Cloud Database (Supabase)',
+          cloudModalDesc: 'Enter your Supabase Project URL and Anon Key to sync messages across all devices in real time.',
+          cloudUrlLabel: 'Supabase Project URL (https://...)',
+          cloudKeyLabel: 'Supabase Anon Key',
+          cloudSaveBtn: 'Connect Cloud',
+          cloudDisconnectBtn: 'Disconnect (Local Mode)',
+          cloudCancelBtn: 'Close',
+          cloudStatusLocal: 'Local mode',
+          cloudStatusConnected: 'Cloud connected',
+          toastCloudSaved: 'Cloud database connected.',
+          toastCloudDisconnected: 'Switched to local mode.',
+          toastCloudError: 'Cloud connection failed. Check URL and key.',
+          toastBadCadetCreds: 'Invalid cadet username or password.',
+          toastWelcome: 'Welcome, ',
+          toastFillAll: 'Please fill in all fields.',
+          toastReservedLogin: 'This username is reserved.',
+          toastShortPass: 'Password must be at least 4 characters.',
+          toastPassMismatch: 'Passwords do not match.',
+          toastLoginTaken: 'A cadet with this username already exists.',
+          toastRegSuccess: 'Registered! Your channel with the psychologist is open.',
+          toastBadPsychCreds: 'Invalid psychologist username or password.',
+          toastPsychSuccess: 'Signed in to Psychologist Desk.',
+          toastMsgSent: 'Message sent.',
+          toastRefreshed: 'Messages refreshed.',
+          locale: 'en-US'
+        }
+      };
+
+      const defaultState = {
+        cadets: [
+          {
+            id: 'c_demo_1',
+            login: 'cadet_smirnov',
+            password: '1234',
+            fullName: 'Смирнов Алексей',
+            unit: '2 взвод',
+            createdAt: '2026-12-02T09:15:00.000Z'
+          },
+          {
+            id: 'c_demo_2',
+            login: 'cadet_volkov',
+            password: '1234',
+            fullName: 'Волков Дмитрий',
+            unit: '4 взвод',
+            createdAt: '2026-12-02T14:30:00.000Z'
+          }
+        ],
+        messages: [
+          {
+            id: 'm_1',
+            cadetId: 'c_demo_1',
+            sender: 'cadet',
+            text: 'Здравствуйте. Хотел бы записаться на индивидуальную беседу на этой неделе — накопилась усталость и стало трудно концентрироваться на занятиях.',
+            urgency: 'normal',
+            createdAt: '2026-12-03T08:20:00.000Z',
+            readByPsychologist: false
+          },
+          {
+            id: 'm_2',
+            cadetId: 'c_demo_2',
+            sender: 'cadet',
+            text: 'Добрый день! Подскажите, пожалуйста, в какие часы можно подойти завтра по личному вопросу? Очень важно обсудить ситуацию до наряда.',
+            urgency: 'urgent',
+            createdAt: '2026-12-03T10:05:00.000Z',
+            readByPsychologist: false
+          }
+        ],
+        notes: {},
+        session: null
+      };
+
+      function loadLang() {
+        try {
+          const saved = localStorage.getItem(LANG_KEY);
+          if (saved && I18N[saved]) return saved;
+        } catch (e) {}
+        return 'ru';
+      }
+
+      function saveLang(lang) {
+        try {
+          localStorage.setItem(LANG_KEY, lang);
+        } catch (e) {}
+      }
+
+      function loadSession() {
+        try {
+          const raw = sessionStorage.getItem(SESSION_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function loadState() {
+        let base = JSON.parse(JSON.stringify(defaultState));
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            base = {
+              cadets: Array.isArray(parsed.cadets) ? parsed.cadets : defaultState.cadets,
+              messages: Array.isArray(parsed.messages)
+                ? parsed.messages.map((m) => ({ ...m, sender: m.sender || 'cadet' }))
+                : defaultState.messages,
+              notes: parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {},
+              session: null
+            };
+          }
+        } catch (e) {}
+        base.session = loadSession();
+        return base;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            cadets: state.cadets,
+            messages: state.messages,
+            notes: state.notes
+          }));
+        } catch (e) {}
+        try {
+          if (state.session) {
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
+          } else {
+            sessionStorage.removeItem(SESSION_KEY);
+          }
+        } catch (e) {}
+      }
+
+      function loadCloudConfig() {
+        try {
+          const raw = localStorage.getItem(CLOUD_KEY);
+          if (!raw) return null;
+          const cfg = JSON.parse(raw);
+          if (cfg && typeof cfg.url === 'string' && cfg.url.startsWith('https://') && cfg.key) {
+            return { url: cfg.url.replace(/\/+$/, ''), key: cfg.key.trim() };
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function saveCloudConfig(cfg) {
+        try {
+          if (cfg) localStorage.setItem(CLOUD_KEY, JSON.stringify(cfg));
+          else localStorage.removeItem(CLOUD_KEY);
+        } catch (e) {}
+      }
+
+      let cloudConfig = loadCloudConfig();
+      let state = loadState();
+
+      const ui = {
+        lang: loadLang(),
+        authRole: 'cadet',
+        cadetAuthTab: 'login',
+        selectedUrgency: 'normal',
+        selectedCadetId: null,
+        psychSearch: '',
+        psychFilter: 'all',
+        mobileShowChat: false,
+        showCloudModal: false
+      };
+
+      function t(key) {
+        return (I18N[ui.lang] && I18N[ui.lang][key]) || I18N.ru[key] || key;
+      }
+
+      function renderCloudModal() {
+        if (!ui.showCloudModal) return '';
+        const curUrl = cloudConfig ? cloudConfig.url : '';
+        const curKey = cloudConfig ? cloudConfig.key : '';
+        return `
+          <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+            <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6">
+              <div class="flex items-center justify-between gap-3 mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                    <i data-lucide="cloud" class="w-5 h-5"></i>
+                  </div>
+                  <h3 class="text-base font-semibold text-white">${escapeHtml(t('cloudModalTitle'))}</h3>
+                </div>
+                <button type="button" data-action="close-cloud-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="text-xs text-slate-400 mb-4 leading-relaxed">${escapeHtml(t('cloudModalDesc'))}</p>
+              <form id="cloud-config-form" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1">${escapeHtml(t('cloudUrlLabel'))}</label>
+                  <input id="cloud-url-input" type="url" required value="${escapeHtml(curUrl)}"
+                    placeholder="https://xxxxx.supabase.co"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-xs focus:outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1">${escapeHtml(t('cloudKeyLabel'))}</label>
+                  <input id="cloud-key-input" type="password" required value="${escapeHtml(curKey)}"
+                    placeholder="eyJhbGciOiJIUzI1NiIs..."
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-xs focus:outline-none focus:border-sky-500" />
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2 pt-2">
+                  <button type="submit"
+                    class="flex-1 py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition">
+                    ${escapeHtml(t('cloudSaveBtn'))}
+                  </button>
+                  ${cloudConfig ? `
+                    <button type="button" data-action="disconnect-cloud"
+                      class="py-2 px-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/60 text-rose-200 border border-rose-500/30 text-xs font-medium transition">
+                      ${escapeHtml(t('cloudDisconnectBtn'))}
+                    </button>
+                  ` : ''}
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderLangSwitcher() {
+        const langs = [
+          { code: 'uz', label: 'O‘zb' },
+          { code: 'ru', label: 'Рус' },
+          { code: 'en', label: 'Eng' }
+        ];
+        return `
+          <div class="inline-flex items-center gap-1.5 shrink-0">
+            <button type="button" data-action="open-cloud-modal"
+              title="${escapeHtml(t('cloudBtnTitle'))}"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-medium transition ${
+                cloudConfig
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                  : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+              }">
+              <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+              <span class="hidden xl:inline">${escapeHtml(cloudConfig ? t('cloudStatusConnected') : t('cloudStatusLocal'))}</span>
+            </button>
+            <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-800 shrink-0" role="group" aria-label="Language">
+            ${langs.map((l) => `
+              <button type="button" data-action="set-lang" data-lang="${l.code}"
+                class="px-2 py-1 rounded-md text-[11px] font-semibold transition ${
+                  ui.lang === l.code
+                    ? 'bg-sky-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }">
+                ${l.label}
+              </button>
+            `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      
+      async function sbRequest(path, method, body) {
+        if (!cloudConfig) return null;
+        const headers = {
+          'apikey': cloudConfig.key,
+          'Authorization': 'Bearer ' + cloudConfig.key,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation'
+        };
+        const res = await fetch(cloudConfig.url + '/rest/v1/' + path, {
+          method: method || 'GET',
+          headers,
+          body: body ? JSON.stringify(body) : undefined
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const txt = await res.text();
+        return txt ? JSON.parse(txt) : [];
+      }
+
+      async function syncFromCloud(silent) {
+        if (!cloudConfig) return;
+        try {
+          const [cadetsRows, msgRows, noteRows] = await Promise.all([
+            sbRequest('cadets?select=*&order=created_at.asc', 'GET'),
+            sbRequest('messages?select=*&order=created_at.asc', 'GET'),
+            sbRequest('psych_notes?select=*', 'GET')
+          ]);
+          state.cadets = (cadetsRows || []).map((r) => ({
+            id: r.id,
+            login: r.login,
+            password: r.password,
+            fullName: r.full_name,
+            unit: r.unit,
+            createdAt: r.created_at
+          }));
+          state.messages = (msgRows || []).map((m) => ({
+            id: m.id,
+            cadetId: m.cadet_id,
+            sender: m.sender || 'cadet',
+            text: m.text,
+            urgency: m.urgency || 'normal',
+            createdAt: m.created_at,
+            readByPsychologist: !!m.read_by_psychologist
+          }));
+          const notesMap = {};
+          (noteRows || []).forEach((n) => {
+            notesMap[n.cadet_id] = n.note || '';
+          });
+          state.notes = notesMap;
+          saveState();
+          render();
+        } catch (err) {
+          if (!silent) showToast(t('toastCloudError'), 'error');
+        }
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colors = type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/50 text-rose-100'
+          : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100';
+        const el = document.createElement('div');
+        el.className = 'pointer-events-auto border rounded-xl px-4 py-3 text-sm shadow-xl backdrop-blur transition-all duration-300 ' + colors;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatTime(iso) {
+        try {
+          const d = new Date(iso);
+          return d.toLocaleTimeString(t('locale'), { hour: '2-digit', minute: '2-digit' });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function formatDateShort(iso) {
+        try {
+          const d = new Date(iso);
+          return d.toLocaleDateString(t('locale'), { day: '2-digit', month: '2-digit' }) + ' ' + formatTime(iso);
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function getInitials(name) {
+        const parts = String(name || '').trim().split(/\s+/);
+        if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+        return String(name || 'К').slice(0, 2).toUpperCase();
+      }
+
+      function renderIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function renderAuthView() {
+        const isCadet = ui.authRole === 'cadet';
+        const isRegister = isCadet && ui.cadetAuthTab === 'register';
+
+        return `
+          <div class="flex-1 flex flex-col bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+            <div class="flex justify-end px-4 sm:px-6 pt-4">
+              ${renderLangSwitcher()}
+            </div>
+            <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
+              <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden backdrop-blur">
+                <div class="px-6 pt-6 pb-5 border-b border-slate-800/80 bg-slate-900">
+                  <div class="flex items-center gap-3 mb-3">
+                    <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                      <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                      <h1 class="text-xl font-bold tracking-tight text-white">${escapeHtml(t('appName'))}</h1>
+                      <p class="text-xs text-slate-400">${escapeHtml(t('appSubtitle'))}</p>
+                    </div>
+                  </div>
+                  <div class="mt-4 grid grid-cols-2 gap-2 p-1 bg-slate-950 rounded-xl border border-slate-800">
+                    <button type="button" data-action="set-role" data-role="cadet"
+                      class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition ${
+                        isCadet ? 'bg-sky-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
+                      }">
+                      <i data-lucide="user" class="w-4 h-4"></i>
+                      <span>${escapeHtml(t('roleCadet'))}</span>
+                    </button>
+                    <button type="button" data-action="set-role" data-role="psychologist"
+                      class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition ${
+                        !isCadet ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
+                      }">
+                      <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                      <span>${escapeHtml(t('rolePsych'))}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="p-6">
+                  ${isCadet ? `
+                    <div class="flex border-b border-slate-800 mb-5">
+                      <button type="button" data-action="set-cadet-tab" data-tab="login"
+                        class="flex-1 pb-2.5 text-sm font-medium border-b-2 transition ${
+                          !isRegister ? 'border-sky-500 text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }">
+                        ${escapeHtml(t('tabLogin'))}
+                      </button>
+                      <button type="button" data-action="set-cadet-tab" data-tab="register"
+                        class="flex-1 pb-2.5 text-sm font-medium border-b-2 transition ${
+                          isRegister ? 'border-sky-500 text-sky-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }">
+                        ${escapeHtml(t('tabRegister'))}
+                      </button>
+                    </div>
+
+                    ${!isRegister ? `
+                      <form id="cadet-login-form" class="space-y-4">
+                        <div>
+                          <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('loginLabel'))}</label>
+                          <input id="cadet-login-input" type="text" required autocomplete="username"
+                            placeholder="${escapeHtml(t('loginPlaceholder'))}"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+                        </div>
+                        <div>
+                          <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('passLabel'))}</label>
+                          <input id="cadet-pass-input" type="password" required autocomplete="current-password"
+                            placeholder="${escapeHtml(t('passPlaceholder'))}"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+                        </div>
+                        <button type="submit"
+                          class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-sky-900/30">
+                          <i data-lucide="log-in" class="w-4 h-4"></i>
+                          <span>${escapeHtml(t('cadetLoginBtn'))}</span>
+                        </button>
+                        <div class="pt-2 text-xs text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 flex items-start gap-2.5">
+                          <i data-lucide="lock" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+                          <span>${escapeHtml(t('cadetPrivacyHint'))}</span>
+                        </div>
+                      </form>
+                    ` : `
+                      <form id="cadet-register-form" class="space-y-3.5">
+                        <div>
+                          <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('fullNameLabel'))}</label>
+                          <input id="reg-fullname" type="text" required
+                            placeholder="${escapeHtml(t('fullNamePlaceholder'))}"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+                        </div>
+                        <div>
+                          <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('unitLabel'))}</label>
+                          <input id="reg-unit" type="text" required
+                            placeholder="${escapeHtml(t('unitPlaceholder'))}"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+                        </div>
+                        <div>
+                          <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('loginLabel'))}</label>
+                          <input id="reg-login" type="text" required autocomplete="username"
+                            placeholder="${escapeHtml(t('regLoginPlaceholder'))}"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('passLabel'))}</label>
+                            <input id="reg-pass" type="password" required autocomplete="new-password"
+                              placeholder="${escapeHtml(t('passMinPlaceholder'))}"
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+                          </div>
+                          <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('passRepeatLabel'))}</label>
+                            <input id="reg-pass2" type="password" required autocomplete="new-password"
+                              placeholder="${escapeHtml(t('passRepeatPlaceholder'))}"
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+                          </div>
+                        </div>
+                        <button type="submit"
+                          class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-sky-900/30 mt-2">
+                          <i data-lucide="user-plus" class="w-4 h-4"></i>
+                          <span>${escapeHtml(t('registerBtn'))}</span>
+                        </button>
+                      </form>
+                    `}
+                  ` : `
+                    <div class="mb-4 rounded-xl bg-emerald-950/40 border border-emerald-500/30 p-3 flex items-start gap-2.5 text-xs text-emerald-200">
+                      <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+                      <span>${escapeHtml(t('psychOnlyNotice'))}</span>
+                    </div>
+                    <form id="psych-login-form" class="space-y-4">
+                      <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('psychLoginLabel'))}</label>
+                        <input id="psych-login-input" type="text" required autocomplete="username"
+                          placeholder="${escapeHtml(t('loginPlaceholder'))}"
+                          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" />
+                      </div>
+                      <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1.5">${escapeHtml(t('passLabel'))}</label>
+                        <input id="psych-pass-input" type="password" required autocomplete="current-password"
+                          placeholder="${escapeHtml(t('passPlaceholder'))}"
+                          class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500" />
+                      </div>
+                      <button type="submit"
+                        class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30">
+                        <i data-lucide="log-in" class="w-4 h-4"></i>
+                        <span>${escapeHtml(t('psychLoginBtn'))}</span>
+                      </button>
+                    </form>
+                  `}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderCadetView() {
+        const cadet = state.cadets.find((c) => c.id === state.session.cadetId);
+        if (!cadet) {
+          state.session = null;
+          saveState();
+          return renderAuthView();
+        }
+
+        // Strict isolation: only messages belonging to this cadet's private thread with the psychologist
+        const myMessages = state.messages
+          .filter((m) => m.cadetId === cadet.id)
+          .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+        return `
+          <div class="flex flex-col h-screen max-h-screen bg-slate-950">
+            <header class="shrink-0 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
+                  <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h2 class="text-sm sm:text-base font-semibold text-white truncate">${escapeHtml(t('psychTitle'))}</h2>
+                    <span class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      ${escapeHtml(t('soleRecipientBadge'))}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-400 truncate">${escapeHtml(t('cadetHeaderSub'))}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="hidden md:block text-right">
+                  <div class="text-xs font-medium text-slate-200">${escapeHtml(cadet.fullName)}</div>
+                  <div class="text-[11px] text-slate-400">${escapeHtml(cadet.unit)} • @${escapeHtml(cadet.login)}</div>
+                </div>
+                ${renderLangSwitcher()}
+                <button type="button" data-action="logout"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition border border-slate-700">
+                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">${escapeHtml(t('logoutBtn'))}</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="shrink-0 bg-sky-950/35 border-b border-sky-500/20 px-4 sm:px-6 py-2 flex items-center gap-2 text-xs text-sky-200">
+              <i data-lucide="shield" class="w-4 h-4 text-sky-400 shrink-0"></i>
+              <span>${escapeHtml(t('cadetIsolationBanner'))}</span>
+            </div>
+
+            <main id="cadet-chat-scroll" class="flex-1 overflow-y-auto chat-bg px-4 sm:px-6 py-5 scrollbar-thin">
+              <div class="max-w-3xl mx-auto flex flex-col gap-3">
+                <div class="self-center my-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] text-slate-400 text-center">
+                  ${escapeHtml(t('channelOpenChip'))}
+                </div>
+
+                ${myMessages.length === 0 ? `
+                  <div class="my-10 mx-auto max-w-sm text-center bg-slate-900/80 border border-slate-800 rounded-2xl p-6">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-500/15 text-sky-400 flex items-center justify-center mx-auto mb-3">
+                      <i data-lucide="message-square-plus" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-sm font-semibold text-white mb-1">${escapeHtml(t('noMessagesTitle'))}</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                      ${escapeHtml(t('noMessagesSub'))}
+                    </p>
+                  </div>
+                ` : myMessages.map((m) => {
+                  const isPsych = m.sender === 'psychologist';
+                  return isPsych ? `
+                    <div class="self-start max-w-[85%] sm:max-w-[75%] bg-slate-800/95 text-slate-100 rounded-2xl rounded-bl-sm px-4 py-2.5 shadow-md border border-emerald-500/35">
+                      <div class="text-[11px] font-semibold text-emerald-400 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="heart-handshake" class="w-3.5 h-3.5"></i>
+                        <span>${escapeHtml(t('psychReplyLabel'))}</span>
+                      </div>
+                      <p class="text-sm whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</p>
+                      <div class="mt-1.5 text-[11px] text-slate-400">${formatDateShort(m.createdAt)}</div>
+                    </div>
+                  ` : `
+                    <div class="self-end max-w-[85%] sm:max-w-[75%] bg-sky-600/90 text-white rounded-2xl rounded-br-sm px-4 py-2.5 shadow-md border border-sky-500/40">
+                      ${m.urgency === 'urgent' ? `
+                        <div class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider bg-rose-500/90 text-white px-2 py-0.5 rounded-full mb-1.5">
+                          <i data-lucide="alert-circle" class="w-3 h-3"></i>
+                          ${escapeHtml(t('urgentBadge'))}
+                        </div>
+                      ` : ''}
+                      <p class="text-sm whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</p>
+                      <div class="mt-1.5 flex items-center justify-end gap-1.5 text-[11px] text-sky-100/80">
+                        <span>${formatDateShort(m.createdAt)}</span>
+                        <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </main>
+
+            <footer class="shrink-0 bg-slate-900 border-t border-slate-800 px-4 sm:px-6 py-3">
+              <form id="cadet-send-form" class="max-w-3xl mx-auto">
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="text-[11px] text-slate-400">${escapeHtml(t('priorityLabel'))}</span>
+                  <button type="button" data-action="set-urgency" data-urgency="normal"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-medium transition border ${
+                      ui.selectedUrgency === 'normal'
+                        ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+                    }">
+                    ${escapeHtml(t('priorityNormal'))}
+                  </button>
+                  <button type="button" data-action="set-urgency" data-urgency="urgent"
+                    class="px-2.5 py-1 rounded-full text-[11px] font-medium transition border ${
+                      ui.selectedUrgency === 'urgent'
+                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
+                    }">
+                    ${escapeHtml(t('priorityUrgent'))}
+                  </button>
+                </div>
+                <div class="flex items-end gap-2">
+                  <textarea id="cadet-message-input" rows="2" required
+                    placeholder="${escapeHtml(t('cadetMsgPlaceholder'))}"
+                    class="flex-1 resize-none px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"></textarea>
+                  <button type="submit" aria-label="${escapeHtml(t('sendBtn'))}"
+                    class="h-11 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm transition flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-sky-900/30">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">${escapeHtml(t('sendBtn'))}</span>
+                  </button>
+                </div>
+              </form>
+            </footer>
+          </div>
+        `;
+      }
+
+      function renderPsychologistView() {
+        const threadsMap = new Map();
+        state.cadets.forEach((c) => {
+          threadsMap.set(c.id, { cadet: c, messages: [], unread: 0, hasUrgent: false, lastAt: null });
+        });
+        state.messages.forEach((m) => {
+          const entry = threadsMap.get(m.cadetId);
+          if (!entry) return;
+          entry.messages.push(m);
+          if (m.sender !== 'psychologist' && !m.readByPsychologist) entry.unread += 1;
+          if (m.sender !== 'psychologist' && m.urgency === 'urgent') entry.hasUrgent = true;
+          if (!entry.lastAt || new Date(m.createdAt) > new Date(entry.lastAt)) {
+            entry.lastAt = m.createdAt;
+          }
+        });
+
+        let threads = Array.from(threadsMap.values())
+          .filter((tItem) => tItem.messages.length > 0)
+          .sort((a, b) => new Date(b.lastAt) - new Date(a.lastAt));
+
+        const totalMessages = state.messages.length;
+        const totalUnread = state.messages.filter((m) => m.sender !== 'psychologist' && !m.readByPsychologist).length;
+
+        const searchLower = ui.psychSearch.trim().toLowerCase();
+        threads = threads.filter((tItem) => {
+          if (ui.psychFilter === 'unread' && tItem.unread === 0) return false;
+          if (ui.psychFilter === 'urgent' && !tItem.hasUrgent) return false;
+          if (!searchLower) return true;
+          const nameMatch = tItem.cadet.fullName.toLowerCase().includes(searchLower) ||
+                            tItem.cadet.unit.toLowerCase().includes(searchLower) ||
+                            tItem.cadet.login.toLowerCase().includes(searchLower);
+          const msgMatch = tItem.messages.some((m) => m.text.toLowerCase().includes(searchLower));
+          return nameMatch || msgMatch;
+        });
+
+        if (!ui.selectedCadetId && threads.length > 0) {
+          ui.selectedCadetId = threads[0].cadet.id;
+        }
+        const activeThread = threads.find((tItem) => tItem.cadet.id === ui.selectedCadetId) ||
+                             Array.from(threadsMap.values()).find((tItem) => tItem.cadet.id === ui.selectedCadetId && tItem.messages.length > 0) ||
+                             null;
+
+        const activeMessages = activeThread
+          ? [...activeThread.messages].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+          : [];
+        const activeNote = activeThread ? (state.notes[activeThread.cadet.id] || '') : '';
+
+        return `
+          <div class="flex flex-col h-screen max-h-screen bg-slate-950">
+            <header class="shrink-0 bg-slate-900 border-b border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0">
+                  <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <h2 class="text-sm sm:text-base font-semibold text-white truncate">${escapeHtml(t('psychCabinetTitle'))}</h2>
+                  <p class="text-xs text-slate-400 truncate">${escapeHtml(t('psychCabinetSub'))} ${PSYCHOLOGIST_LOGIN}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="hidden lg:flex items-center gap-2 text-xs">
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+                    ${escapeHtml(t('totalMsgsLabel'))} <strong class="text-white">${totalMessages}</strong>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg ${totalUnread > 0 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700'} border">
+                    ${escapeHtml(t('newMsgsLabel'))} <strong>${totalUnread}</strong>
+                  </span>
+                </div>
+                ${renderLangSwitcher()}
+                <button type="button" data-action="refresh-inbox"
+                  class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition border border-slate-700"
+                  title="${escapeHtml(t('refreshBtn'))}">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">${escapeHtml(t('refreshBtn'))}</span>
+                </button>
+                <button type="button" data-action="logout"
+                  class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition border border-slate-700">
+                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                  <span class="hidden sm:inline">${escapeHtml(t('logoutBtn'))}</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="flex-1 flex min-h-0 overflow-hidden">
+              <aside class="w-full md:w-80 lg:w-96 shrink-0 bg-slate-900/70 border-r border-slate-800 flex flex-col ${
+                ui.mobileShowChat ? 'hidden md:flex' : 'flex'
+              }">
+                <div class="p-3 border-b border-slate-800 space-y-2.5">
+                  <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="psych-search-input" type="text" value="${escapeHtml(ui.psychSearch)}"
+                      placeholder="${escapeHtml(t('searchPlaceholder'))}"
+                      class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-xs focus:outline-none focus:border-emerald-500" />
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button type="button" data-action="set-psych-filter" data-filter="all"
+                      class="flex-1 py-1.5 rounded-lg text-xs font-medium transition ${
+                        ui.psychFilter === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      }">${escapeHtml(t('filterAll'))}</button>
+                    <button type="button" data-action="set-psych-filter" data-filter="unread"
+                      class="flex-1 py-1.5 rounded-lg text-xs font-medium transition ${
+                        ui.psychFilter === 'unread' ? 'bg-emerald-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      }">${escapeHtml(t('filterUnread'))}</button>
+                    <button type="button" data-action="set-psych-filter" data-filter="urgent"
+                      class="flex-1 py-1.5 rounded-lg text-xs font-medium transition ${
+                        ui.psychFilter === 'urgent' ? 'bg-rose-600 text-white' : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      }">${escapeHtml(t('filterUrgent'))}</button>
+                  </div>
+                </div>
+
+                <div class="flex-1 overflow-y-auto scrollbar-thin divide-y divide-slate-800/60">
+                  ${threads.length === 0 ? `
+                    <div class="p-6 text-center text-xs text-slate-400">
+                      ${escapeHtml(t('noThreadsMatch'))}
+                    </div>
+                  ` : threads.map((tItem) => {
+                    const lastMsg = tItem.messages[tItem.messages.length - 1];
+                    const isSelected = activeThread && activeThread.cadet.id === tItem.cadet.id;
+                    return `
+                      <button type="button" data-action="select-thread" data-cadet-id="${escapeHtml(tItem.cadet.id)}"
+                        class="w-full text-left px-4 py-3 transition flex items-start gap-3 ${
+                          isSelected ? 'bg-emerald-500/10 border-l-2 border-l-emerald-400' : 'hover:bg-slate-800/50'
+                        }">
+                        <div class="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-200 shrink-0">
+                          ${escapeHtml(getInitials(tItem.cadet.fullName))}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-medium text-white truncate">${escapeHtml(tItem.cadet.fullName)}</span>
+                            <span class="text-[11px] text-slate-400 shrink-0">${formatTime(lastMsg.createdAt)}</span>
+                          </div>
+                          <div class="text-[11px] text-slate-400 mb-1">${escapeHtml(tItem.cadet.unit)}</div>
+                          <div class="flex items-center justify-between gap-2">
+                            <p class="text-xs text-slate-300 truncate">${lastMsg.sender === 'psychologist' ? '✓ ' : ''}${escapeHtml(lastMsg.text)}</p>
+                            <div class="flex items-center gap-1 shrink-0">
+                              ${tItem.hasUrgent ? `<span class="w-2 h-2 rounded-full bg-rose-500"></span>` : ''}
+                              ${tItem.unread > 0 ? `
+                                <span class="px-1.5 py-0.5 min-w-[20px] text-center rounded-full bg-emerald-500 text-slate-950 text-[10px] font-bold">
+                                  ${tItem.unread}
+                                </span>
+                              ` : ''}
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </aside>
+
+              <section class="flex-1 flex flex-col min-w-0 chat-bg ${
+                ui.mobileShowChat ? 'flex' : 'hidden md:flex'
+              }">
+                ${!activeThread ? `
+                  <div class="flex-1 flex items-center justify-center p-6 text-center">
+                    <div class="max-w-sm bg-slate-900/85 border border-slate-800 rounded-2xl p-6">
+                      <i data-lucide="inbox" class="w-10 h-10 text-slate-500 mx-auto mb-3"></i>
+                      <h3 class="text-sm font-semibold text-white mb-1">${escapeHtml(t('selectCadetTitle'))}</h3>
+                      <p class="text-xs text-slate-400">${escapeHtml(t('selectCadetSub'))}</p>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="shrink-0 bg-slate-900/95 border-b border-slate-800 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <button type="button" data-action="mobile-back"
+                        class="md:hidden p-1.5 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                      </button>
+                      <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-200 shrink-0">
+                        ${escapeHtml(getInitials(activeThread.cadet.fullName))}
+                      </div>
+                      <div class="min-w-0">
+                        <h3 class="text-sm font-semibold text-white truncate">${escapeHtml(activeThread.cadet.fullName)}</h3>
+                        <p class="text-xs text-slate-400 truncate">${escapeHtml(activeThread.cadet.unit)} • @${escapeHtml(activeThread.cadet.login)}</p>
+                      </div>
+                    </div>
+                    ${activeThread.unread > 0 ? `
+                      <button type="button" data-action="mark-read" data-cadet-id="${escapeHtml(activeThread.cadet.id)}"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-xs font-medium transition shrink-0">
+                        <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                        <span>${escapeHtml(t('markReadBtn'))}</span>
+                      </button>
+                    ` : `
+                      <span class="text-xs text-slate-400 inline-flex items-center gap-1 shrink-0">
+                        <i data-lucide="check-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        ${escapeHtml(t('readStatus'))}
+                      </span>
+                    `}
+                  </div>
+
+                  <div id="psych-chat-scroll" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3 scrollbar-thin">
+                    <div class="max-w-2xl mx-auto flex flex-col gap-3">
+                      ${activeMessages.map((m) => {
+                        const isPsych = m.sender === 'psychologist';
+                        return isPsych ? `
+                          <div class="self-end max-w-[90%] sm:max-w-[80%] bg-emerald-600/90 text-white rounded-2xl rounded-br-sm px-4 py-2.5 shadow border border-emerald-500/40">
+                            <p class="text-sm whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</p>
+                            <div class="mt-1.5 flex items-center justify-end gap-1.5 text-[11px] text-emerald-100/80">
+                              <span>${formatDateShort(m.createdAt)}</span>
+                              <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
+                            </div>
+                          </div>
+                        ` : `
+                          <div class="self-start max-w-[90%] sm:max-w-[80%] bg-slate-800/95 text-slate-100 rounded-2xl rounded-bl-sm px-4 py-3 shadow border ${
+                            !m.readByPsychologist ? 'border-emerald-500/50' : 'border-slate-700/80'
+                          }">
+                            ${m.urgency === 'urgent' ? `
+                              <div class="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full mb-1.5">
+                                <i data-lucide="alert-circle" class="w-3 h-3"></i>
+                                ${escapeHtml(t('urgentBadge'))}
+                              </div>
+                            ` : ''}
+                            <p class="text-sm whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text)}</p>
+                            <div class="mt-1.5 text-[11px] text-slate-400">${formatDateShort(m.createdAt)}</div>
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+
+                  <footer class="shrink-0 bg-slate-900 border-t border-slate-800 px-4 sm:px-6 py-3 space-y-2.5">
+                    <form id="psych-note-form" data-cadet-id="${escapeHtml(activeThread.cadet.id)}" class="max-w-2xl mx-auto flex gap-2">
+                      <input id="psych-note-input" type="text" value="${escapeHtml(activeNote)}"
+                        placeholder="${escapeHtml(t('notePlaceholder'))}"
+                        class="flex-1 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 placeholder-slate-500 text-xs focus:outline-none focus:border-emerald-500" />
+                      <button type="submit"
+                        class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition shrink-0">
+                        ${escapeHtml(t('noteSaveBtn'))}
+                      </button>
+                    </form>
+                    <form id="psych-reply-form" data-cadet-id="${escapeHtml(activeThread.cadet.id)}" class="max-w-2xl mx-auto flex items-end gap-2">
+                      <textarea id="psych-reply-input" rows="2" required
+                        placeholder="${escapeHtml(t('psychMsgPlaceholder'))}"
+                        class="flex-1 resize-none px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"></textarea>
+                      <button type="submit" aria-label="${escapeHtml(t('sendBtn'))}"
+                        class="h-11 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm transition flex items-center justify-center gap-2 shrink-0 shadow-lg shadow-emerald-900/30">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">${escapeHtml(t('sendBtn'))}</span>
+                      </button>
+                    </form>
+                  </footer>
+                `}
+              </section>
+            </div>
+          </div>
+        `;
+      }
+
+      function render() {
+        document.title = t('pageTitle');
+        document.documentElement.lang = ui.lang;
+        const root = document.getElementById('app');
+        if (!root) return;
+
+        if (!state.session) {
+          root.innerHTML = renderAuthView();
+        } else if (state.session.role === 'cadet') {
+          root.innerHTML = renderCadetView();
+          const scroller = document.getElementById('cadet-chat-scroll');
+          if (scroller) scroller.scrollTop = scroller.scrollHeight;
+        } else if (state.session.role === 'psychologist') {
+          root.innerHTML = renderPsychologistView();
+          const pScroller = document.getElementById('psych-chat-scroll');
+          if (pScroller) pScroller.scrollTop = pScroller.scrollHeight;
+        }
+
+        root.insertAdjacentHTML('beforeend', renderCloudModal());
+        renderIcons();
+        bindEvents();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('[data-action="open-cloud-modal"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.showCloudModal = true;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="close-cloud-modal"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.showCloudModal = false;
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="disconnect-cloud"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            cloudConfig = null;
+            saveCloudConfig(null);
+            ui.showCloudModal = false;
+            showToast(t('toastCloudDisconnected'), 'success');
+            render();
+          });
+        });
+
+        const cloudForm = document.getElementById('cloud-config-form');
+        if (cloudForm) {
+          cloudForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const url = document.getElementById('cloud-url-input').value.trim().replace(/\/+$/, '');
+            const key = document.getElementById('cloud-key-input').value.trim();
+            if (!url.startsWith('https://') || !key) {
+              showToast(t('toastCloudError'), 'error');
+              return;
+            }
+            cloudConfig = { url, key };
+            try {
+              await sbRequest('cadets?select=id&limit=1', 'GET');
+              saveCloudConfig(cloudConfig);
+              ui.showCloudModal = false;
+              showToast(t('toastCloudSaved'), 'success');
+              await syncFromCloud(false);
+            } catch (err) {
+              cloudConfig = loadCloudConfig();
+              showToast(t('toastCloudError'), 'error');
+            }
+          });
+        }
+
+        document.querySelectorAll('[data-action="set-lang"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const nextLang = btn.getAttribute('data-lang');
+            if (I18N[nextLang]) {
+              ui.lang = nextLang;
+              saveLang(nextLang);
+              render();
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-action="set-role"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.authRole = btn.getAttribute('data-role');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="set-cadet-tab"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.cadetAuthTab = btn.getAttribute('data-tab');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="logout"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.session = null;
+            ui.selectedCadetId = null;
+            ui.mobileShowChat = false;
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="refresh-inbox"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (cloudConfig) {
+              syncFromCloud(false).then(() => showToast(t('toastRefreshed'), 'success'));
+            } else {
+              const currentSession = state.session;
+              state = loadState();
+              state.session = currentSession;
+              showToast(t('toastRefreshed'), 'success');
+              render();
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-action="set-urgency"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.selectedUrgency = btn.getAttribute('data-urgency');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="set-psych-filter"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.psychFilter = btn.getAttribute('data-filter');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="select-thread"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cid = btn.getAttribute('data-cadet-id');
+            ui.selectedCadetId = cid;
+            ui.mobileShowChat = true;
+            state.messages.forEach((m) => {
+              if (m.cadetId === cid && m.sender !== 'psychologist') m.readByPsychologist = true;
+            });
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="mark-read"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cid = btn.getAttribute('data-cadet-id');
+            state.messages.forEach((m) => {
+              if (m.cadetId === cid && m.sender !== 'psychologist') m.readByPsychologist = true;
+            });
+            saveState();
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-action="mobile-back"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.mobileShowChat = false;
+            render();
+          });
+        });
+
+        const cadetLoginForm = document.getElementById('cadet-login-form');
+        if (cadetLoginForm) {
+          cadetLoginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const login = document.getElementById('cadet-login-input').value.trim();
+            const pass = document.getElementById('cadet-pass-input').value;
+            const found = state.cadets.find((c) => c.login.toLowerCase() === login.toLowerCase() && c.password === pass);
+            if (!found) {
+              showToast(t('toastBadCadetCreds'), 'error');
+              return;
+            }
+            state.session = { role: 'cadet', cadetId: found.id };
+            saveState();
+            showToast(t('toastWelcome') + found.fullName + '!', 'success');
+            render();
+          });
+        }
+
+        const cadetRegForm = document.getElementById('cadet-register-form');
+        if (cadetRegForm) {
+          cadetRegForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const fullName = document.getElementById('reg-fullname').value.trim();
+            const unit = document.getElementById('reg-unit').value.trim();
+            const login = document.getElementById('reg-login').value.trim();
+            const pass = document.getElementById('reg-pass').value;
+            const pass2 = document.getElementById('reg-pass2').value;
+
+            if (!fullName || !unit || !login) {
+              showToast(t('toastFillAll'), 'error');
+              return;
+            }
+            if (login.toLowerCase() === PSYCHOLOGIST_LOGIN.toLowerCase()) {
+              showToast(t('toastReservedLogin'), 'error');
+              return;
+            }
+            if (pass.length < 4) {
+              showToast(t('toastShortPass'), 'error');
+              return;
+            }
+            if (pass !== pass2) {
+              showToast(t('toastPassMismatch'), 'error');
+              return;
+            }
+            if (state.cadets.some((c) => c.login.toLowerCase() === login.toLowerCase())) {
+              showToast(t('toastLoginTaken'), 'error');
+              return;
+            }
+
+            const newCadet = {
+              id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              login,
+              password: pass,
+              fullName,
+              unit,
+              createdAt: new Date().toISOString()
+            };
+            state.cadets.push(newCadet);
+            state.session = { role: 'cadet', cadetId: newCadet.id };
+            saveState();
+            if (cloudConfig) {
+              sbRequest('cadets', 'POST', {
+                id: newCadet.id,
+                login: newCadet.login,
+                password: newCadet.password,
+                full_name: newCadet.fullName,
+                unit: newCadet.unit,
+                created_at: newCadet.createdAt
+              }).catch(() => {});
+            }
+            showToast(t('toastRegSuccess'), 'success');
+            render();
+          });
+        }
+
+        const psychLoginForm = document.getElementById('psych-login-form');
+        if (psychLoginForm) {
+          psychLoginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const login = document.getElementById('psych-login-input').value.trim();
+            const pass = document.getElementById('psych-pass-input').value;
+            if (login !== PSYCHOLOGIST_LOGIN || pass !== PSYCHOLOGIST_PASS) {
+              showToast(t('toastBadPsychCreds'), 'error');
+              return;
+            }
+            state.session = { role: 'psychologist' };
+            ui.mobileShowChat = false;
+            saveState();
+            showToast(t('toastPsychSuccess'), 'success');
+            render();
+          });
+        }
+
+        const cadetSendForm = document.getElementById('cadet-send-form');
+        const cadetMsgInput = document.getElementById('cadet-message-input');
+        if (cadetSendForm && cadetMsgInput) {
+          const submitMessage = () => {
+            const text = cadetMsgInput.value.trim();
+            if (!text) return;
+            const newMsg = {
+              id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              cadetId: state.session.cadetId,
+              sender: 'cadet',
+              text,
+              urgency: ui.selectedUrgency,
+              createdAt: new Date().toISOString(),
+              readByPsychologist: false
+            };
+            state.messages.push(newMsg);
+            if (cloudConfig) {
+              sbRequest('messages', 'POST', {
+                id: newMsg.id,
+                cadet_id: newMsg.cadetId,
+                sender: newMsg.sender,
+                text: newMsg.text,
+                urgency: newMsg.urgency,
+                created_at: newMsg.createdAt,
+                read_by_psychologist: false
+              }).catch(() => {});
+            }
+            ui.selectedUrgency = 'normal';
+            saveState();
+            showToast(t('toastMsgSent'), 'success');
+            render();
+          };
+
+          cadetSendForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitMessage();
+          });
+
+          cadetMsgInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              submitMessage();
+            }
+          });
+        }
+
+        const psychReplyForm = document.getElementById('psych-reply-form');
+        const psychReplyInput = document.getElementById('psych-reply-input');
+        if (psychReplyForm && psychReplyInput) {
+          const submitReply = () => {
+            const cid = psychReplyForm.getAttribute('data-cadet-id');
+            const text = psychReplyInput.value.trim();
+            if (!cid || !text) return;
+            state.messages.forEach((m) => {
+              if (m.cadetId === cid && m.sender !== 'psychologist') m.readByPsychologist = true;
+            });
+            const replyMsg = {
+              id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              cadetId: cid,
+              sender: 'psychologist',
+              text,
+              urgency: 'normal',
+              createdAt: new Date().toISOString(),
+              readByPsychologist: true
+            };
+            state.messages.push(replyMsg);
+            if (cloudConfig) {
+              sbRequest('messages?cadet_id=eq.' + encodeURIComponent(cid), 'PATCH', { read_by_psychologist: true }).catch(() => {});
+              sbRequest('messages', 'POST', {
+                id: replyMsg.id,
+                cadet_id: replyMsg.cadetId,
+                sender: replyMsg.sender,
+                text: replyMsg.text,
+                urgency: replyMsg.urgency,
+                created_at: replyMsg.createdAt,
+                read_by_psychologist: true
+              }).catch(() => {});
+            }
+            saveState();
+            showToast(t('toastMsgSent'), 'success');
+            render();
+          };
+
+          psychReplyForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            submitReply();
+          });
+
+          psychReplyInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              submitReply();
+            }
+          });
+        }
+
+        const psychNoteForm = document.getElementById('psych-note-form');
+        if (psychNoteForm) {
+          psychNoteForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cid = psychNoteForm.getAttribute('data-cadet-id');
+            const val = document.getElementById('psych-note-input').value.trim();
+            state.notes[cid] = val;
+            saveState();
+            if (cloudConfig) {
+              sbRequest('psych_notes', 'POST', { cadet_id: cid, note: val }).catch(() => {});
+            }
+            showToast(t('toastNoteSaved'), 'success');
+          });
+        }
+
+        const psychSearchInput = document.getElementById('psych-search-input');
+        if (psychSearchInput) {
+          psychSearchInput.addEventListener('input', (e) => {
+            const pos = e.target.selectionStart;
+            ui.psychSearch = e.target.value;
+            render();
+            const nextInput = document.getElementById('psych-search-input');
+            if (nextInput) {
+              nextInput.focus();
+              nextInput.setSelectionRange(pos, pos);
+            }
+          });
+        }
+      }
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY) {
+          const currentSession = state.session;
+          state = loadState();
+          state.session = currentSession;
+          render();
+        } else if (e.key === LANG_KEY) {
+          ui.lang = loadLang();
+          render();
+        }
+      });
+
+      if (cloudConfig) {
+        syncFromCloud(true);
+        setInterval(() => {
+          if (cloudConfig && state.session) syncFromCloud(true);
+        }, 6000);
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
